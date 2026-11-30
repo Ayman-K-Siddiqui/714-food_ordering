@@ -49,6 +49,8 @@
             <p class="error">Choose a rating from 1 to 5 stars.</p>
         {% elif review_message == "exists" %}
             <p class="error">You already reviewed this order. Delete it first to write a new one.</p>
+        {% elif review_message == "not_ready" %}
+            <p class="error">You can leave a review after the restaurant marks this order as completed.</p>
         {% elif review_message == "error" %}
             <p class="error">Could not update your review. Please try again.</p>
         {% endif %}
@@ -65,7 +67,7 @@
                 <input type="hidden" name="review_id" value="{{ review.review_id }}">
                 <button type="submit">Delete review</button>
             </form>
-        {% else %}
+        {% elif order.status == "Completed" %}
             <p class="description">Rate this order and optionally leave a comment.</p>
             <form method="post" action="{{ url_for('create_review', order_id=order.order_id) }}" class="review-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -82,6 +84,8 @@
                 <textarea id="comments" name="comments" rows="4" maxlength="1000" placeholder="How was the food?"></textarea>
                 <button type="submit">Save review</button>
             </form>
+        {% else %}
+            <p class="description">You can leave a review once the restaurant marks this order as completed.</p>
         {% endif %}
     </section>
 </section>

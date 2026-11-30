@@ -188,7 +188,7 @@ class AppTests(unittest.TestCase):
         self.sign_in()
         self.query.side_effect = [
             [(42, "user@example.com", "Hasan")],
-            [(1,)],
+            [("Completed",)],
         ]
         with patch("app.run_write") as write:
             response = self.post("/orders/9/review", {
@@ -202,6 +202,17 @@ class AppTests(unittest.TestCase):
         self.assertEqual(params["rating"], 4)
         self.assertEqual(params["comments"], "Tasty")
         self.assertEqual(response.location, "/orders/9?review=saved")
+
+    def test_create_review_rejects_before_order_is_completed(self):
+        self.sign_in()
+        self.query.side_effect = [
+            [(42, "user@example.com", "Hasan")],
+            [("Pending",)],
+        ]
+        with patch("app.run_write") as write:
+            response = self.post("/orders/9/review", {"rating": "5", "comments": "Too soon"})
+        write.assert_not_called()
+        self.assertEqual(response.location, "/orders/9?review=not_ready")
 
     def test_create_review_rejects_invalid_rating(self):
         self.sign_in()
