@@ -755,12 +755,13 @@ def get_order_review(order_id, user_id):
     return {"review_id": review_id, "rating": int(rating), "comments": comments or ""}
 
 
-def user_owns_order(order_id, user_id):
+def get_owned_order_status(order_id, user_id):
+    """Return the order status if this user owns it, otherwise None."""
     rows = query_rows(
-        "SELECT 1 FROM Orders WHERE order_id = :order_id AND user_id = :user_id",
+        "SELECT status FROM Orders WHERE order_id = :order_id AND user_id = :user_id",
         {"order_id": order_id, "user_id": user_id},
     )
-    return bool(rows)
+    return rows[0][0] if rows else None
 
 
 @app.route("/orders/<int:order_id>")
@@ -814,8 +815,11 @@ def create_review(order_id):
         return redirect(url_for("order_details", order_id=order_id, review="invalid"))
     comments = comments[:1000]
     try:
-        if not user_owns_order(order_id, g.user["user_id"]):
+        status = get_owned_order_status(order_id, g.user["user_id"])
+        if status is None:
             abort(404)
+        if status != "Completed":
+            return redirect(url_for("order_details", order_id=order_id, review="not_ready"))
         run_write(
             """
             INSERT INTO Reviews (user_id, order_id, rating, comments)
